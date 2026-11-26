@@ -11,8 +11,8 @@ class CounterType:
 
 
 _PATH_HELP = (
-    "Use '$channel.path.to.value', for example '$io_state.battery_v'. "
-    "Leave empty if the node does not report it."
+    " Leave blank to use this input's automatic address, which the edge bridge "
+    "fills in. Or give a message path, e.g. '$io_state.x'."
 )
 
 
@@ -20,33 +20,29 @@ class LinkHealthConfig(config.Schema):
     # -- inputs (message paths) -------------------------------------------------
     battery_voltage_path = config.String(
         "Battery Voltage Path",
-        description="Message path of the node's battery or supply voltage (V). "
-        + _PATH_HELP,
-        default="$io_state.battery_v",
+        description="The node's battery or supply voltage (V)." + _PATH_HELP,
+        default="",
         position=0,
     )
     link_success_path = config.String(
         "Link Success Path",
-        description="Message path of the node's link success rate (0-100 %). "
-        + _PATH_HELP,
-        default="$io_state.link_success_pct",
+        description="The node's link success rate (0-100 %)." + _PATH_HELP,
+        default="",
         position=1,
     )
     success_count_path = config.String(
         "Success Count Path",
         description=(
-            "Optional message path of a count of successful transmissions. Used "
-            "with Attempt Count Path to work out the success rate and its 24 h "
-            "average when the node reports counters instead of a percentage. "
-            + _PATH_HELP
+            "A count of successful transmissions. Used with Attempt Count Path "
+            "to work out the success rate and its 24 h average when the node "
+            "reports counters instead of a percentage." + _PATH_HELP
         ),
         default="",
         position=2,
     )
     attempt_count_path = config.String(
         "Attempt Count Path",
-        description="Optional message path of a count of attempted transmissions. "
-        + _PATH_HELP,
+        description="A count of attempted transmissions." + _PATH_HELP,
         default="",
         position=3,
     )
@@ -62,43 +58,41 @@ class LinkHealthConfig(config.Schema):
     )
     retries_path = config.String(
         "Retries Path",
-        description="Message path of the node's retry count. " + _PATH_HELP,
-        default="$io_state.retries",
+        description="The node's retry count." + _PATH_HELP,
+        default="",
         position=5,
     )
     rssi_path = config.String(
         "Signal Strength (RSSI) Path",
         name="rssi_path",
-        description="Message path of the received signal strength (dBm). " + _PATH_HELP,
-        default="$io_state.rssi",
+        description="The received signal strength (dBm)." + _PATH_HELP,
+        default="",
         position=6,
     )
     snr_path = config.String(
         "Signal-to-Noise (SNR) Path",
         name="snr_path",
-        description="Optional message path of the signal-to-noise ratio (dB). "
-        + _PATH_HELP,
+        description="The signal-to-noise ratio (dB)." + _PATH_HELP,
         default="",
         position=7,
     )
     route_path = config.String(
         "Route Path",
         description=(
-            "Message path of a text (or list of hops) describing the route the "
-            "node's reports take, for example 'Node 4 → Repeater → Gateway'. "
-            + _PATH_HELP
+            "A text (or list of hops) describing the route the node's reports "
+            "take, for example 'Node 4 → Repeater → Gateway'." + _PATH_HELP
         ),
-        default="$io_state.route",
+        default="",
         position=8,
     )
     last_heard_path = config.String(
         "Last Heard Path",
         description=(
-            "Message path of the time the node was last heard (epoch seconds, "
-            "epoch milliseconds or an ISO 8601 time). When a report does not "
-            "carry it, the time the message arrived is used. " + _PATH_HELP
+            "The time the node was last heard (epoch seconds, epoch milliseconds "
+            "or an ISO 8601 time). When a report does not carry it, the time the "
+            "message arrived is used." + _PATH_HELP
         ),
-        default="$io_state.last_heard",
+        default="",
         position=9,
     )
 

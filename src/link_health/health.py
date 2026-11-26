@@ -51,8 +51,8 @@ MAX_LINK_SAMPLES = 1500
 def parse_message_path(value: Any) -> tuple[str, list[str]] | None:
     """Split '$channel.path.to.value' (or '$channel:path.to.value').
 
-    Returns None for an empty or unset path, so an input can be switched off by
-    clearing it. Raises ValueError for a path that is set but malformed.
+    Returns None for an empty or unset path. Raises ValueError for a path that
+    is set but malformed.
     """
     if value is None:
         return None
@@ -80,6 +80,32 @@ def parse_message_path(value: Any) -> tuple[str, list[str]] | None:
             f"Message path {path!r} needs both a channel and a value path."
         )
     return channel, parts
+
+
+# The channel every automatic input address is on.
+AUTO_CHANNEL = "io_state"
+
+
+def auto_path(app_key: str, point_id: str) -> str:
+    """An input's automatic address: '$io_state.<app key>.<point id>'."""
+    return f"${AUTO_CHANNEL}.{app_key}.{point_id}"
+
+
+def resolve_path(value: Any, app_key: str | None, point_id: str) -> tuple[Any, bool]:
+    """The message path an input is read from, and whether it is automatic.
+
+    A blank path means the input's automatic address. An explicit path is
+    returned as given (stripped), to be checked by `parse_message_path`.
+    Without an app key there is no automatic address, so a blank path reads
+    nothing.
+    """
+    if value is None or (isinstance(value, str) and not value.strip()):
+        if not app_key:
+            return None, True
+        return auto_path(app_key, point_id), True
+    if isinstance(value, str):
+        return value.strip(), False
+    return value, False
 
 
 def extract_path_value(data: Any, path: list[str]) -> Any:

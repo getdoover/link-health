@@ -29,20 +29,24 @@ Key capabilities:
 
 ## Configuration
 
-Every input is a **message path**, `$<channel>.<path.to.value>`, read from messages on the subscribed channels. Leave a path empty if the node does not report that value; its UI element is hidden.
+Each input has its own **automatic address**, so in most installs the input paths are left blank. A blank path reads the value from `$io_state.<app key>.<point id>`, for example `$io_state.link_health_1.rssi`, which the edge bridge fills in. The point ids are `battery_voltage`, `link_success`, `success_count`, `attempt_count`, `retries`, `rssi`, `snr`, `route` and `last_heard`. The app lists its inputs and their addresses in the `io_points` tag (see [Tags](#tags)), so the bridge knows where to put each value.
+
+To read a value from somewhere else, give a **message path**, `$<channel>.<path.to.value>`, read from messages on the subscribed channels. Nested values use dots (`$io_state.radio.rssi`). An explicit path always wins over the automatic address.
+
+A value on its automatic address stays hidden on the device page until the node first reports it, so a node that never sends SNR, for example, shows no SNR. Once a value has arrived it is shown from then on, even when it goes stale. A value given an explicit path is shown from the start.
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| **Battery Voltage Path** | Battery or supply voltage (V) | `$io_state.battery_v` |
-| **Link Success Path** | Link success rate (0–100 %) | `$io_state.link_success_pct` |
-| **Success Count Path** | Count of successful transmissions (use with Attempt Count Path) | *empty* |
-| **Attempt Count Path** | Count of attempted transmissions | *empty* |
+| **Battery Voltage Path** | Battery or supply voltage (V) | *blank* (automatic) |
+| **Link Success Path** | Link success rate (0–100 %) | *blank* (automatic) |
+| **Success Count Path** | Count of successful transmissions (use with Attempt Count Path) | *blank* (automatic) |
+| **Attempt Count Path** | Count of attempted transmissions | *blank* (automatic) |
 | **Counter Type** | `Cumulative` running totals (a drop is read as a reset) or `Per report` counts | `Cumulative` |
-| **Retries Path** | Retry count | `$io_state.retries` |
-| **Signal Strength (RSSI) Path** | Received signal strength (dBm) | `$io_state.rssi` |
-| **Signal-to-Noise (SNR) Path** | Signal-to-noise ratio (dB) | *empty* |
-| **Route Path** | Text, or a list of hops, describing the route | `$io_state.route` |
-| **Last Heard Path** | Time the node was last heard: epoch seconds, epoch ms or ISO 8601. Without it, the message arrival time is used | `$io_state.last_heard` |
+| **Retries Path** | Retry count | *blank* (automatic) |
+| **Signal Strength (RSSI) Path** | Received signal strength (dBm) | *blank* (automatic) |
+| **Signal-to-Noise (SNR) Path** | Signal-to-noise ratio (dB) | *blank* (automatic) |
+| **Route Path** | Text, or a list of hops, describing the route | *blank* (automatic) |
+| **Last Heard Path** | Time the node was last heard: epoch seconds, epoch ms or ISO 8601. Without it, the message arrival time is used | *blank* (automatic) |
 | **Expected Report Interval (min)** | How often the node should report | `15` |
 | **Late After (intervals)** | Late once the last report is older than this many intervals | `2` |
 | **Offline After (intervals)** | Offline once the last report is older than this many intervals | `4` |
@@ -55,9 +59,9 @@ Every input is a **message path**, `$<channel>.<path.to.value>`, read from messa
 | **Position** *(hidden)* | Where the app sits on the device page; smaller is higher. Defaults low on the page | `900` |
 | **Default Open** *(hidden)* | Whether the app's panel starts expanded | `false` |
 
-A message counts as a report from the node only when it carries at least one configured value. A report older than the last one (by its last-heard time) is ignored, so a replayed message cannot move the status backwards.
+A message counts as a report from the node only when it carries at least one of this app's values. A report older than the last one (by its last-heard time) is ignored, so a replayed message cannot move the status backwards.
 
-When both a percentage and counters are configured, the reported percentage is shown and the counters feed the 24 h average.
+The link success rate comes from whichever the node actually sends: a percentage, or success and attempt counters. When a report carries both, the percentage is shown and the counters feed the 24 h average.
 
 <br/>
 
@@ -76,8 +80,24 @@ When both a percentage and counters are configured, the reported percentage is s
 | `rssi` | Latest RSSI (dBm) |
 | `snr` | Latest SNR (dB) |
 | `route` | Route / hop description |
+| `io_points` | The inputs this app reads and where it reads them from, for the edge bridge (below) |
 
 Every value tag stays empty until the node reports it.
+
+### io_points
+
+`io_points` lists every input in config order, with the path the app actually reads. It is set when the app is deployed and kept up to date after that. `auto` is `true` for an automatic address and `false` for a path given in config.
+
+```json
+{"version": 1, "points": [
+  {"id": "battery_voltage", "label": "Battery voltage", "kind": "input",
+   "path": "$io_state.link_health_1.battery_voltage", "auto": true},
+  {"id": "link_success", "label": "Link success", "kind": "input",
+   "path": "$io_state.link_health_1.link_success", "auto": true}
+]}
+```
+
+The full list holds Battery voltage, Link success, Success count, Attempt count, Retries, Signal strength (RSSI), Signal-to-noise (SNR), Route and Last heard.
 
 <br/>
 
@@ -99,16 +119,18 @@ Each is sent once per transition, not on every report. With no data nothing is s
 - **Inputs** — the channels in **Subscription** (default `io_state`), read at the configured message paths. Any source can write them: a bridge app on a Doovit, a LoRaWAN integration, another device.
 - **Outputs** — this app's tags in `tag_values`, and notifications on the `notifications` channel. It sends no commands.
 
-Example input message on `io_state`:
+Example input message on `io_state`, with the values on their automatic addresses under the app key:
 
 ```json
 {
-  "battery_v": 13.6,
-  "link_success_pct": 94,
-  "retries": 2,
-  "rssi": -96,
-  "route": ["Node 7", "Repeater", "Gateway"],
-  "last_heard": 1795050000
+  "link_health_1": {
+    "battery_voltage": 13.6,
+    "link_success": 94,
+    "retries": 2,
+    "rssi": -96,
+    "route": ["Node 7", "Repeater", "Gateway"],
+    "last_heard": 1795050000
+  }
 }
 ```
 

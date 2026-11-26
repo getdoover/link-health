@@ -3,7 +3,6 @@ from pathlib import Path
 from pydoover import ui
 
 from .app_tags import LinkHealthTags
-from .health import parse_message_path
 
 
 class LinkHealthUI(ui.UI):
@@ -38,6 +37,7 @@ class LinkHealthUI(ui.UI):
         name="battery",
         units="V",
         value=LinkHealthTags.battery_v,
+        hidden=LinkHealthTags.battery_hidden,
         colour=LinkHealthTags.battery_colour,
         precision=2,
         position=30,
@@ -48,6 +48,7 @@ class LinkHealthUI(ui.UI):
         name="link_success",
         units="%",
         value=LinkHealthTags.link_success_pct,
+        hidden=LinkHealthTags.link_hidden,
         precision=0,
         form=ui.Widget.radial,
         position=40,
@@ -58,6 +59,7 @@ class LinkHealthUI(ui.UI):
         name="link_success_24h",
         units="%",
         value=LinkHealthTags.link_success_24h_pct,
+        hidden=LinkHealthTags.link_hidden,
         precision=1,
         position=50,
     )
@@ -66,6 +68,7 @@ class LinkHealthUI(ui.UI):
         "Retries",
         name="retries",
         value=LinkHealthTags.retries,
+        hidden=LinkHealthTags.retries_hidden,
         precision=0,
         position=60,
     )
@@ -75,6 +78,7 @@ class LinkHealthUI(ui.UI):
         name="rssi",
         units="dBm",
         value=LinkHealthTags.rssi,
+        hidden=LinkHealthTags.rssi_hidden,
         precision=0,
         position=70,
     )
@@ -84,6 +88,7 @@ class LinkHealthUI(ui.UI):
         name="snr",
         units="dB",
         value=LinkHealthTags.snr,
+        hidden=LinkHealthTags.snr_hidden,
         precision=1,
         position=80,
     )
@@ -92,6 +97,7 @@ class LinkHealthUI(ui.UI):
         "Route",
         name="route",
         value=LinkHealthTags.route,
+        hidden=LinkHealthTags.route_hidden,
         graphable=False,
         position=90,
     )
@@ -119,32 +125,12 @@ class LinkHealthUI(ui.UI):
                 ui.Range("Good", warn, 100, ui.Colour.green),
             ]
 
-        # Hide what the node is not configured to report.
-        counters = _configured(cfg.success_count_path.value) and _configured(
-            cfg.attempt_count_path.value
-        )
-        link = _configured(cfg.link_success_path.value) or counters
-        self.battery.hidden = not _configured(cfg.battery_voltage_path.value)
-        self.link_success.hidden = not link
-        self.link_success_24h.hidden = not link
-        self.retries.hidden = not _configured(cfg.retries_path.value)
-        self.rssi.hidden = not _configured(cfg.rssi_path.value)
-        self.snr.hidden = not _configured(cfg.snr_path.value)
-        self.route.hidden = not _configured(cfg.route_path.value)
-
 
 def _num(value):
     try:
         return None if value is None else float(value)
     except (TypeError, ValueError):
         return None
-
-
-def _configured(value) -> bool:
-    try:
-        return parse_message_path(value) is not None
-    except (TypeError, ValueError):
-        return False
 
 
 def export():

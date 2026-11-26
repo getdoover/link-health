@@ -31,6 +31,21 @@ class LinkHealthTags(Tags):
     # Internal state carried between invocations (each is a fresh instance).
     link_samples = Tag("array", default=None)
     last_counters = Tag("array", default=None)
+    # Point ids of the inputs that have ever delivered a value.
+    seen_points = Tag("array", default=None)
+
+    # The inputs this app reads and their message paths, for the edge bridge:
+    # {"version": 1, "points": [{"id", "label", "kind", "path", "auto"}]}.
+    io_points = Tag("object", default=None)
+
+    # Hide what the node does not report: an input given a path is shown from
+    # the start, an automatic one once a value has arrived for it.
+    battery_hidden = Tag("boolean", default=True)
+    link_hidden = Tag("boolean", default=True)
+    retries_hidden = Tag("boolean", default=True)
+    rssi_hidden = Tag("boolean", default=True)
+    snr_hidden = Tag("boolean", default=True)
+    route_hidden = Tag("boolean", default=True)
 
     # Drive the warning indicator; the UI schema is published once, so its
     # visibility and text are bound to tags.
