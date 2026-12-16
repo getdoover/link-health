@@ -114,12 +114,16 @@ class LinkHealthApplication(Application):
         now = now_ms()
         arrival = self._arrival_ms(event, now)
         heard = health.to_epoch_ms(values.get("last_heard"))
-        if heard is None or heard > arrival + FUTURE_TOLERANCE_MS:
+        reported = heard is not None and heard <= arrival + FUTURE_TOLERANCE_MS
+        if not reported:
             heard = arrival
 
         previous = _int_or_none(self.tags.last_heard_ts.get())
         if previous is not None and heard < previous:
             log.info("Ignoring a report from %s, older than the last one.", heard)
+            return
+        if reported and heard == previous:
+            log.info("Ignoring a repeat of the report from %s.", heard)
             return
 
         await self.tags.last_heard_ts.set(heard)

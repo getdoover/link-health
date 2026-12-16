@@ -275,6 +275,18 @@ async def test_older_report_does_not_regress(clock):
 
 
 @pytest.mark.asyncio
+async def test_repeated_report_is_counted_once(clock):
+    app = make_app()
+    await app.setup()
+    heard_s = (NOW - MIN) // 1000
+    report = {"link_success_pct": 20, "last_heard": heard_s}
+    await app.on_message_create(message({"link_success_pct": 80}, at_ms=NOW - 2 * MIN))
+    await app.on_message_create(message(report))
+    await app.on_message_create(message(report, at_ms=NOW + MIN))
+    assert app.tags.link_success_24h_pct.value == pytest.approx(50.0)
+
+
+@pytest.mark.asyncio
 async def test_no_paths_configured_does_not_raise(clock):
     app = make_app(
         battery_voltage_path="",
