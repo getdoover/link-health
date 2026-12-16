@@ -44,8 +44,10 @@ LINK_FAIR = "fair"
 LINK_POOR = "poor"
 
 ROLLING_WINDOW_MS = 24 * 60 * 60 * 1000
-# Upper bound on stored link samples: a report a minute for a day, plus slack.
-MAX_LINK_SAMPLES = 1500
+# Link samples are summed into hourly buckets, so the stored window stays at
+# about 24 rows however often the node reports.
+BUCKET_MS = 60 * 60 * 1000
+MAX_LINK_BUCKETS = 25
 
 
 def parse_message_path(value: Any) -> tuple[str, list[str]] | None:
@@ -255,6 +257,10 @@ def counter_delta(
     return success - prev_success, attempts - prev_attempts
 
 
+def _in_window(bucket_start: int, now_ms: int) -> bool:
+    return now_ms - bucket_start < ROLLING_WINDOW_MS
+
+
 def add_link_sample(
     samples: list | None,
     ts_ms: int,
@@ -262,22 +268,35 @@ def add_link_sample(
     attempts: float,
     now_ms: int,
 ) -> list:
-    """Append a [ts, success, attempts] sample and trim to the rolling window.
+    """Add a sample to its hourly [bucket_start, success, attempts] row and
+    drop buckets that have left the rolling window.
 
     A percentage reading is stored as (pct, 100), so the window average of
     percentages and the window ratio of counters come out of the same sum.
+    Rows from before bucketing (one per report) fold into their hour.
     """
-    kept = [
+    buckets: dict[int, list[float]] = {}
+    rows = [
         s
         for s in (samples or [])
-        if isinstance(s, (list, tuple))
-        and len(s) >= 3
-        and s[0] is not None
-        and now_ms - s[0] <= ROLLING_WINDOW_MS
+        if isinstance(s, (list, tuple)) and len(s) >= 3 and s[0] is not None
     ]
-    kept.append([int(ts_ms), float(success), float(attempts)])
-    kept.sort(key=lambda s: s[0])
-    return kept[-MAX_LINK_SAMPLES:]
+    rows.append([ts_ms, success, attempts])
+    for row in rows:
+        try:
+            start = int(row[0]) // BUCKET_MS * BUCKET_MS
+            row_success, row_attempts = float(row[1]), float(row[2])
+        except (TypeError, ValueError):
+            continue
+        if not _in_window(start, now_ms):
+            continue
+        bucket = buckets.setdefault(start, [0.0, 0.0])
+        bucket[0] += row_success
+        bucket[1] += row_attempts
+    kept = [
+        [start, round(s, 3), round(a, 3)] for start, (s, a) in sorted(buckets.items())
+    ]
+    return kept[-MAX_LINK_BUCKETS:]
 
 
 def rolling_link_pct(samples: list | None, now_ms: int) -> float | None:
@@ -286,7 +305,7 @@ def rolling_link_pct(samples: list | None, now_ms: int) -> float | None:
     for s in samples or []:
         if not isinstance(s, (list, tuple)) or len(s) < 3:
             continue
-        if now_ms - s[0] > ROLLING_WINDOW_MS:
+        if not _in_window(s[0], now_ms):
             continue
         success += s[1]
         attempts += s[2]

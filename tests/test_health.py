@@ -88,6 +88,33 @@ def test_rolling_average_drops_old_samples():
     assert health.rolling_link_pct([], now) is None
 
 
+def test_samples_in_one_hour_share_a_bucket():
+    now = 100 * 24 * 60 * MIN
+    samples = None
+    for minute in range(60):
+        ts = now + minute * MIN
+        samples = health.add_link_sample(samples, ts, 50, 100, ts)
+    assert samples == [[now, 3000.0, 6000.0]]
+
+
+def test_window_stays_bounded():
+    start = 100 * 24 * 60 * MIN
+    samples = None
+    for minute in range(3 * 24 * 60):
+        ts = start + minute * MIN
+        samples = health.add_link_sample(samples, ts, 90, 100, ts)
+    assert len(samples) == 24
+    assert health.rolling_link_pct(samples, ts) == pytest.approx(90.0)
+
+
+def test_per_report_rows_fold_into_buckets():
+    now = 100 * 24 * 60 * MIN
+    legacy = [[now - 30 * MIN, 10, 100], [now - 20 * MIN, 20, 100]]
+    samples = health.add_link_sample(legacy, now + 5 * MIN, 30, 100, now + 5 * MIN)
+    assert samples == [[now - 60 * MIN, 30.0, 200.0], [now, 30.0, 100.0]]
+    assert health.rolling_link_pct(samples, now + 5 * MIN) == pytest.approx(20.0)
+
+
 def test_to_route():
     assert (
         health.to_route(["Node 4", "Repeater", "Gateway"])

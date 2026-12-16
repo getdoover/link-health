@@ -29,6 +29,7 @@ class LinkHealthTags(Tags):
     route = Tag("string", default=None)
 
     # Internal state carried between invocations (each is a fresh instance).
+    # Hourly [bucket_start_ms, success, attempts] rows for the 24 h average.
     link_samples = Tag("array", default=None)
     last_counters = Tag("array", default=None)
     # Point ids of the inputs that have ever delivered a value.
