@@ -54,7 +54,7 @@ A value on its automatic address stays hidden on the device page until the node 
 | **Battery High (V)** | Above this reads High | `14.5` |
 | **Link Success Warning (%)** | Below this reads Fair | `80` |
 | **Link Success Poor (%)** | Below this reads Poor | `50` |
-| **Subscription** *(advanced)* | Channels to read messages from | `["io_state"]` |
+| **Subscription** *(advanced)* | Channels to read messages from | `["io_state:onmessagecreate"]` |
 | **Schedule** *(advanced)* | How often to re-check the status without a message | `rate(5 minutes)` |
 | **Position** *(hidden)* | Where the app sits on the device page; smaller is higher. Defaults low on the page | `900` |
 | **Default Open** *(hidden)* | Whether the app's panel starts expanded | `false` |
